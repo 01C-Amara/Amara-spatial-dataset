@@ -1,0 +1,35 @@
+# Environment
+.venv/
+__pycache__/
+.claude/
+.gemini/
+.ipynb_checkpoints/
+
+# Datasets (Large Data)
+dataset_benchmarks/
+dataset/
+temp/
+coacd_collision/
+*.glb
+*.zip
+*.tar
+*.obj
+*.off
+
+# Project Specific
+scratch/
+results/*.json
+!results/abo_metrics.json
+!results/amara_spatial_10k_metrics.json
+!results/gso_metrics.json
+!results/hssd_metrics.json
+!results/objaverse_metrics.json
+
+results/*.txt
+!results/figure4_sps_curve.png
+!results/category_donut.png
+
+# Embedded Repos
+visacd_src/
+.DS_Store
+Thumbs.db

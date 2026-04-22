@@ -1,0 +1,22 @@
+{
+  "file": "SM_MeshGen_WoodenPlate.glb",
+  "watertight_percent": 94.38,
+  "manifold_edge_ratio": 0.9438,
+  "degenerate_triangle_count": 0,
+  "collision_volume_ratio": 0.6431,
+  "collision_vertices": 5183,
+  "collision_faces": 10362,
+  "additional_metrics": {
+    "surface_area": 3.707989,
+    "mesh_volume": 0.094644,
+    "bounding_box_volume": 0.147171,
+    "average_edge_length": 0.014245,
+    "aspect_ratio": 6.8197,
+    "non_manifold_vertices": 0,
+    "has_uv_coordinates": true,
+    "unique_edges": 71495,
+    "euler_number": 46,
+    "normal_consistency_percent": 100.0,
+    "mesh_complexity": 171351.5
+  }
+}
