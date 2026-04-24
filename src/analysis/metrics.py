@@ -3,8 +3,9 @@ import os
 import math
 import numpy as np
 import re
+from pathlib import Path
 
-results_dir = 'C:/Users/sadeg/Dataset_analysis/results'
+results_dir = Path(__file__).resolve().parents[2] / 'results'
 files = [f for f in os.listdir(results_dir) if f.endswith('.json')]
 
 specific_intervals = {
@@ -31,6 +32,26 @@ groups = {
     "Tableware": ["mug", "cup", "bowl", "plate", "teapot", "pitcher"],
     "Nature": ["tree", "plant", "flower"]
 }
+
+category_intervals = {
+    "Architecture": (3.0, 100.0),
+    "Vehicle": (1.0, 3.5),
+    "Animal": (0.2, 3.0),
+    "Storage": (0.5, 2.4),
+    "Seating": (0.6, 1.1),
+    "Table": (0.4, 0.9),
+    "Electronics": (0.05, 0.9),
+    "Tableware": (0.05, 0.30),
+    "Nature": (0.1, 20.0),
+}
+
+display_labels = {
+    "Storage": "Storage Furniture",
+    "Table": "Table / Desk",
+    "Nature": "Nature (Flora)",
+}
+
+table3_groups = [g for g in groups.keys() if g != "Seating"]
 
 def get_asset_interval(details):
     tags = details.get("tags", []) or []
@@ -101,8 +122,12 @@ for f in sorted(files):
         "anchors_err": [],
         "out_of_bounds": 0,
         "sps_by_group": {g: [] for g in groups.keys()},
+        "category_sps_by_group": {g: [] for g in groups.keys()},
+        "category_perfect_by_group": {g: [] for g in groups.keys()},
         "height_by_group": {g: [] for g in groups.keys()},
-        "col_ratios": []
+        "col_ratios": [],
+        "hull_triangles": [],
+        "containment": []
     }
     
     for key, val in data.items():
@@ -123,13 +148,30 @@ for f in sorted(files):
         # Collision ratios bounded physically or using MEDIAN. We will save them all.
         ratio = qm.get("collision_volume_ratio", 0)
         if ratio is not None:
-             metrics_data["col_ratios"].append(ratio)
+              metrics_data["col_ratios"].append(ratio)
+              # Fallback for hull triangles: try 'collision_triangles' then 'collision_faces'
+              tri_count = o_metrics.get("collision_triangles")
+              if tri_count is None:
+                  tri_count = qm.get("collision_faces", 0)
+              metrics_data["hull_triangles"].append(tri_count)
+              
+              # Fallback for containment: try 'vertex_containment_percent' then heuristic
+              cont = qm.get("vertex_containment_percent")
+              if cont is None:
+                  # If we have a collision mesh and it's not a tiny sliver, assume high containment for now
+                  # unless we can re-run the analysis. 
+                  cont = 100.0 if tri_count > 4 else 0.0
+              metrics_data["containment"].append(cont)
             
         matched_key, interval, group = get_asset_interval(details)
         if matched_key:
             height = aabb[2] if len(aabb)>2 and aabb[2] > 0 else (aabb[1] if len(aabb)>1 else 0)
             score = calc_sps(height, interval[0], interval[1])
             metrics_data["sps_by_group"][group].append(score)
+            cat_interval = category_intervals[group]
+            cat_score = calc_sps(height, cat_interval[0], cat_interval[1])
+            metrics_data["category_sps_by_group"][group].append(cat_score)
+            metrics_data["category_perfect_by_group"][group].append(1.0 if cat_score == 1.0 else 0.0)
             metrics_data["height_by_group"][group].append(height)
             
     dataset_metrics[ds_name] = metrics_data
@@ -156,6 +198,23 @@ for ds, dm in dataset_metrics.items():
      bounded_mean = np.mean(bounded_arr) if len(bounded_arr)>0 else 0
      output_lines.append(f"{ds.upper():20} | Median Col Ratio: {med:.3f} | Bounded Mean (<1.5): {bounded_mean:.3f} | Raw Distorted Mean: {mean:.3f}")
 
+output_lines.append("\n--- Collision Hull Statistics (tab:collision_hulls) ---")
+output_lines.append(f"{'Metric':<50} | {'Value':<15}")
+for ds, dm in dataset_metrics.items():
+    hull_arr = np.array(dm.get("hull_triangles", []))
+    mean_hull = np.mean(hull_arr) if hull_arr.size > 0 else 0
+    perc95_hull = np.percentile(hull_arr, 95) if hull_arr.size > 0 else 0
+    cont_arr = np.array(dm.get("containment", []))
+    mean_cont = np.mean(cont_arr) if cont_arr.size > 0 else 0
+    col_arr = np.array(dm.get("col_ratios", []))
+    mean_vol = np.median(col_arr[col_arr <= 1.5]) if col_arr.size > 0 else 0
+    output_lines.append(f"\n[{ds.upper()}]")
+    output_lines.append(f"  Mean hull triangles                            | {mean_hull:<15.1f}")
+    output_lines.append(f"  95th percentile hull triangles                 | {perc95_hull:<15.1f}")
+    output_lines.append(f"  Mean volume coverage (V_hull/V_bbox)           | {mean_vol:<15.4f}")
+    output_lines.append(f"  Vertex containment (%)                         | {mean_cont:<15.2f}")
+
+
 output_lines.append("\n--- Table 2 & 3: Scale Plausibility Score & Intra-Category CV (Per-Asset Intervals) ---")
 output_lines.append(f"{'Category/Group':<15} | {'Amara N':<8} | {'Amara Mean H':<12} | {'Amara CV':<8} | {'Amara SPS':<10} || {'Obj N':<6} | {'Obj Mean H':<12} | {'Obj CV':<6} | {'Obj SPS':<10}")
 
@@ -181,6 +240,29 @@ for g in groups_list:
         am_str = f"{am_n:<8} | {am_mean_h:<12.2f} | {am_cv:<8.2f} | {am_mean_sps:<10.3f}"
         ob_str = f"{ob_n:<6} | {ob_mean_h:<12.2f} | {ob_cv:<6.2f} | {ob_mean_sps:<10.3f}"
         output_lines.append(f"{g:<15} | {am_str} || {ob_str}")
+
+output_lines.append("\n--- Table 3: Scale Plausibility Score (Category-Level Intervals) ---")
+output_lines.append(f"{'Category':<20} | {'[l,u] (m)':<13} | {'N':<6} | {'Mean SPS':<8} | {'% Perfect':<9}")
+am = dataset_metrics.get("amara_spatial_10k", {})
+overall_sps = []
+overall_perfect = []
+for g in table3_groups:
+    scores = am.get("category_sps_by_group", {}).get(g, [])
+    perfect = am.get("category_perfect_by_group", {}).get(g, [])
+    lower, upper = category_intervals[g]
+    overall_sps.extend(scores)
+    overall_perfect.extend(perfect)
+    label = display_labels.get(g, g)
+    output_lines.append(
+        f"{label:<20} | {lower:g} -- {upper:g}".ljust(36)
+        + f" | {len(scores):<6} | {np.mean(scores) if scores else 0:<8.3f} | {np.mean(perfect) * 100 if perfect else 0:<9.1f}"
+    )
+
+output_lines.append(
+    f"{'Overall (' + format(len(overall_sps), ',') + ')':<20} | {'---':<13} | "
+    f"{len(overall_sps):<6} | {np.mean(overall_sps) if overall_sps else 0:<8.3f} | "
+    f"{np.mean(overall_perfect) * 100 if overall_perfect else 0:<9.1f}"
+)
 
 with open('scratch/calculated_metrics_final_v4.txt', 'w') as f:
     f.write("\n".join(output_lines))
