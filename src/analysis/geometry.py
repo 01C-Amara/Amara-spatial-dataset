@@ -390,6 +390,15 @@ def analyze_single_mesh(
             result["quality_metrics"]["collision_volume_ratio"] = round(collision_ratio, 4)
             result["quality_metrics"]["collision_vertices"] = len(collision_mesh.vertices)
             result["quality_metrics"]["collision_faces"] = len(collision_mesh.faces)
+            # Store triangle count of the hull
+            result["metrics"]["collision_triangles"] = len(collision_mesh.faces)
+            # Compute vertex containment percentage (percentage of mesh vertices inside the hull)
+            try:
+                inside = collision_mesh.contains(mesh.vertices)
+                containment_percent = float(np.mean(inside) * 100.0)
+            except Exception:
+                containment_percent = 0.0
+            result["quality_metrics"]["vertex_containment_percent"] = round(containment_percent, 2)
         
         return result
     
@@ -516,19 +525,32 @@ def discover_hssd_pairs(dataset_dir: str) -> List[Tuple[str, str, Optional[str]]
 def discover_simple_meshes(dataset_dir: str) -> List[Tuple[str, str, Optional[str]]]:
     """
     Discover simple meshes (GLB/OBJ files in flat folder).
-    Returns: List of (asset_id, mesh_path, None)
+    Automatically links <asset_id>.collider.glb if present.
+    Returns: List of (asset_id, mesh_path, collision_path)
     """
     meshes = []
+    files = os.listdir(dataset_dir)
     
-    for f in os.listdir(dataset_dir):
-        if f.endswith('.glb') or f.endswith('.obj'):
-            # Remove extension for asset_id
-            if f.endswith('.glb'):
-                asset_id = f[:-4]
-            else:
-                asset_id = f[:-4]
-            mesh_path = os.path.join(dataset_dir, f)
-            meshes.append((asset_id, mesh_path, None))
+    # Filter for main meshes (exclude colliders)
+    main_meshes = [f for f in files if (f.endswith('.glb') or f.endswith('.obj')) 
+                   and not f.endswith('.collider.glb') 
+                   and not f.endswith('.collider.obj')]
+    
+    for f in main_meshes:
+        asset_id = os.path.splitext(f)[0]
+        mesh_path = os.path.join(dataset_dir, f)
+        
+        # Check for matching collider
+        collider_glb = asset_id + ".collider.glb"
+        collider_obj = asset_id + ".collider.obj"
+        
+        collision_path = None
+        if collider_glb in files:
+            collision_path = os.path.join(dataset_dir, collider_glb)
+        elif collider_obj in files:
+            collision_path = os.path.join(dataset_dir, collider_obj)
+            
+        meshes.append((asset_id, mesh_path, collision_path))
     
     return meshes
 
