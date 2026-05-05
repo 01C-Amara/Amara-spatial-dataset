@@ -1,35 +1,41 @@
-# Environment
 .venv/
 __pycache__/
-.claude/
-.gemini/
+*.pyc
 .ipynb_checkpoints/
+.DS_Store
+Thumbs.db
 
-# Datasets (Large Data)
+# external datasets and large mesh artifacts
 dataset_benchmarks/
 dataset/
 temp/
+scratch/
 coacd_collision/
+visacd_src/
 *.glb
 *.zip
 *.tar
 *.obj
 *.off
+*.npy
 
-# Project Specific
-scratch/
-results/*.json
-!results/abo_metrics.json
-!results/amara_spatial_10k_metrics.json
-!results/gso_metrics.json
-!results/hssd_metrics.json
-!results/objaverse_metrics.json
+# generated artifacts not intended for commit
+results/*.pdf
+results/*.md
+results/*_panels/
+results/tables/
 
-results/*.txt
-!results/figure4_sps_curve.png
-!results/category_donut.png
+# fetched / generated data
+data/clip/embeddings/
+data/clip/embeddings_objaverse/
+data/clip/embeddings_objaverse_unified/
+data/objaverse_unified/
+data/renders/
+data/metrics/
+data/*.parquet
+data/clip/*.csv
+data/*.log
 
-# Embedded Repos
-visacd_src/
-.DS_Store
-Thumbs.db
+build/
+dist/
+*.egg-info/

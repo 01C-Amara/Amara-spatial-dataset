@@ -1,61 +1,109 @@
-# AmaraSpatial10k - Dataset Analysis & Benchmarking
+# AmaraSpatial-10K Dataset Analysis and Reproducibility
 
-Repository for the analysis, benchmarking, and visualization of the **AmaraSpatial10k** dataset and comparative 3D datasets (Objaverse, HSSD, GSO, ABO).
+Code for analysis, benchmarking, visualization, and paper artifact reproduction for the AmaraSpatial-10K dataset and comparative 3D datasets including Objaverse, HSSD, GSO, and ABO.
 
-## Project Structure
+## Install
 
-```
-├── docs/                 # Documentation and dataset cards
-├── results/              # Final analysis results (figures and tables)
-├── src/
-│   ├── data/             # Dataset downloading and acquisition
-│   ├── metadata/         # Metadata extraction and parsing
-│   ├── analysis/         # Geometric analysis and metric computation
-│   └── visualization/    # Scripts for producing paper-ready figures
-├── requirements.txt      # Project dependencies
-└── README.md             # This file
-```
-
-## Setup
-
-1. **Environment**:
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate  # or .venv\Scripts\activate on Windows
-   ```
-
-2. **Installation**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-## Usage
-
-### 1. Data Acquisition
-Download the curated fractions of reference datasets for benchmarking:
 ```bash
-python src/data/download.py all
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e .
 ```
 
-### 2. Analysis Pipeline
-Run the geometric analysis on the downloaded meshes:
-```bash
-python src/analysis/geometry.py
-```
-This produces per-asset JSON metadata in the `results/` directory.
+## Fetch data
 
-### 3. Metric Computation
-Aggregate the geometric results into statistical tables (e.g., Table 2, 3, 5, 7 in the research paper):
+Manifests, benchmark metrics, CLIP embeddings, cached figure diagnostics, and selected renders are hosted on the project Hugging Face dataset.
+
 ```bash
-python src/analysis/metrics.py
+python data/fetch.py              # manifests, metrics, embeddings, and selected renders
+python data/fetch.py --minimal    # manifests, metrics, cached diagnostics, and label vocabulary
 ```
 
-### 4. Visualization
-Generate visualizations for the dataset:
+This populates `data/` with:
+
+```text
+data/
+  manifest.parquet
+  manifest_objaverse.parquet
+  index.parquet
+  metrics/
+  clip/
+    coherence_per_asset.csv
+    coherence_per_asset_objaverse.csv
+    retrieval_per_query.csv
+    retrieval_per_query_objaverse.csv
+    embeddings/
+    embeddings_objaverse/
+  renders/
+    clip_cache_hdri/
+    amara/
+    objaverse/
+```
+
+## Reproduce Paper Artifacts
+
+Figures land in `results/`, tables in `results/tables/` as CSV and LaTeX.
+
+| Paper artifact | Run | Needs |
+|---|---|---|
+| Category histogram | `python src/visualization/fig02_category_histogram.py` | manifest |
+| Triangle count histogram | `python src/visualization/fig06_triangle_count.py` | metrics JSONs |
+| Scale plausibility figures | `python src/visualization/plot_sps.py` and `python src/visualization/plot_scale_boxplot.py` | metrics JSONs |
+| Cross-dataset histograms | `python src/visualization/plot_histograms.py` | metrics JSONs |
+| CLIP coherence histogram | `python src/visualization/fig07_clip_coherence.py` | CLIP coherence CSVs |
+| CLIP view sensitivity grid | `python src/visualization/fig08_clip_view_sensitivity.py` | selected renders, label vocabulary, open_clip |
+| CLIP retrieval grid | `python src/visualization/fig09_clip_retrieval_grid.py` | embeddings, selected renders, open_clip |
+| Mesh-to-embodiment robotics figure | `python src/visualization/fig10_mesh_to_embodiment.py --robotics-root <AmaraRoboticsLab>` | AmaraRoboticsLab checkout, Blender, MuJoCo |
+| CLIP coherence and retrieval tables | `python src/analysis/tab_clip_metrics.py` | embeddings |
+| CLIP label ablation table | `python src/analysis/tab_ablation.py` | embeddings, open_clip |
+
+`tab_clip_metrics.py` also regenerates the per-asset CLIP coherence CSV caches from the canonical 10,071-asset embeddings. Its `semantic_richness_proxy` output is a lightweight text-length diagnostic, not the paper's full concept-density table.
+
+## Benchmark Analysis
+
+The original mesh acquisition, metadata extraction, geometric analysis, and metric aggregation entry points are kept under `src/data/download.py`, `src/metadata/`, `src/analysis/geometry.py`, and `src/analysis/metrics.py`.
+
+## Re-render and re-encode
+
+The render code can regenerate paper-facing views and CLIP embeddings from local GLBs.
+
 ```bash
-python src/visualization/plot_sps.py
-python src/visualization/plot_histograms.py
+python src/data/render_dataset.py \
+  --manifest data/manifest_objaverse.parquet \
+  --glb-dir <path-to-objaverse-glbs> \
+  --out-dir data/objaverse_unified \
+  --hdri <path-to-studio.exr>
+
+python src/analysis/encode_clip.py \
+  --manifest data/manifest_objaverse.parquet \
+  --render-dir data/objaverse_unified \
+  --out-dir data/clip/embeddings_objaverse_unified
+
+python src/analysis/compare_pipelines.py
+```
+
+Single-asset renders use `src/data/render_views.py`, which calls the same render module.
+
+## Repository layout
+
+```text
+src/
+  analysis/        geometry metrics, CLIP search, table generation, embedding encoder
+  data/            acquisition, paths, IO, fetch helpers, render CLIs
+  metadata/        metadata extraction helpers
+  visualization/   paper figure scripts
+data/              fetched artifacts, gitignored except fetch/docs
+results/           generated figures and tables
+docs/
 ```
 
 ## Dataset Information
 For more details on the AmaraSpatial10k dataset itself, see [docs/dataset_card.md](docs/dataset_card.md).
+
+## Citation
+
+If you use this code or dataset, cite the AmaraSpatial-10K paper.
+
+## License
+
+CC BY 4.0. See `LICENSE`.
