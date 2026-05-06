@@ -86,11 +86,11 @@ Single-asset renders use `src/data/render_views.py`, which calls the same render
 
 ## Robotics and Embodied AI
 
-The paper's robotics and embodied AI section (grasping, manipulation, and embodiment baselines on AmaraSpatial-10K assets) is reproduced from a separate repository:
+The paper's robotics and embodied AI section (grasping, manipulation, and embodiment baselines on AmaraSpatial-10K assets) is reproduced from a bundled submodule:
 
-- [01C-Amara/amara-robotics-baselines](https://github.com/01C-Amara/amara-robotics-baselines)
+- [benchmarks/amara-robotics-baselines](benchmarks/amara-robotics-baselines/)
 
-That repo carries its own dependencies (e.g. Habitat, ManiSkill, SAPIEN).
+That directory contains physics stability checks (Habitat-Sim drop tests), graspability analysis (ManiSkill/SAPIEN antipodal sampling), asset filtering and config generation scripts, and a browser-based results inspector. It carries its own dependencies (e.g. Habitat, ManiSkill, SAPIEN); see its own README for setup instructions.
 
 ## Holodeck Scene Generation Benchmark
 
