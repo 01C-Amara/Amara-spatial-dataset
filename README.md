@@ -84,6 +84,14 @@ python src/analysis/compare_pipelines.py
 
 Single-asset renders use `src/data/render_views.py`, which calls the same render module.
 
+## Robotics and Embodied AI
+
+The paper's robotics and embodied AI section (grasping, manipulation, and embodiment baselines on AmaraSpatial-10K assets) is reproduced from a separate repository:
+
+- [01C-Amara/amara-robotics-baselines](https://github.com/01C-Amara/amara-robotics-baselines)
+
+That repo carries its own dependencies (e.g. Habitat, ManiSkill, SAPIEN).
+
 ## Repository layout
 
 ```text
@@ -98,6 +106,7 @@ docs/
 ```
 
 ## Dataset Information
+
 For more details on the AmaraSpatial10k dataset itself, see [docs/dataset_card.md](docs/dataset_card.md).
 
 ## Citation
