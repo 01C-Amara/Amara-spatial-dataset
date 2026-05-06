@@ -1,0 +1,33 @@
+# Experiment data (too large for git)
+exp_*/
+exp_curated_batch_*/
+a_cozy_coffee_shop*/
+a_small_bedroom*/
+a_classic_dining_room*/
+
+# Asset packs and meshes
+*.pkl.gz
+*.glb
+*.tar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Colleague's repo (separate)
+Amara-spatial-dataset/
+
+# Internal tooling (not for release)
+fix_asset_format.py
+rerender_scene.py
+convert_glb_to_thor.py
+holodeck-patches.diff
+
+# Generated figures
+*.png
+!final_panel.png

@@ -92,6 +92,14 @@ The paper's robotics and embodied AI section (grasping, manipulation, and embodi
 
 That repo carries its own dependencies (e.g. Habitat, ManiSkill, SAPIEN).
 
+## Holodeck Scene Generation Benchmark
+
+The paper's scene composition benchmark (comparing AmaraSpatial-10K, Objaverse 01C Curated, and AllenAI's default pack in Holodeck) is reproduced from a bundled submodule:
+
+- [benchmarks/holodeck-benchmark](benchmarks/holodeck-benchmark/)
+
+That directory contains scripts for asset pack preparation, batch scene generation across packs, geometric and VLM-based quality scoring, and LaTeX table generation. It requires a GPU instance with AI2-THOR and an OpenAI API key; see its own README for setup instructions.
+
 ## Repository layout
 
 ```text
