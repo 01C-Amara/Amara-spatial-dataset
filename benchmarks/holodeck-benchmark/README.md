@@ -106,7 +106,6 @@ python summarize_scores.py --exp-dir ~/experiments/<exp_id>
 **Perceptual** (scored 1-10 by Gemini 2.5 Flash):
 - Facing Relationships, Grouping Coherence, Compositional Harmony
 
-See [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) for full methodology and results.
 
 ## Citation
 
